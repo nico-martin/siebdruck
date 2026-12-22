@@ -4,15 +4,25 @@ Build graphics as React components and export them from a local preview studio. 
 
 ## Start a project
 
+With npm:
+
 ```sh
 npx siebdruck init my-poster
 cd my-poster
 npm run dev
 ```
 
-For an existing project, run `npx siebdruck init` in its root. This adds missing dependencies, a studio script, directories and an `AGENTS.md` pointer. An existing `dev` script is preserved; in that case run `npm run siebdruck`. Use `--no-install` to skip installing dependencies. A starter appears only when there are no artboards.
+With pnpm:
 
-Open the studio URL. In another terminal in the project, run `npx siebdruck render poster@square` to save the starter variant to `out/`. For PDF, select PDF in the studio and choose Save as PDF in the print dialog.
+```sh
+pnpm dlx siebdruck init my-poster
+cd my-poster
+pnpm dev
+```
+
+For an existing project, run `npx siebdruck init` or `pnpm dlx siebdruck init` in its root. This adds missing dependencies, a studio script, directories and an `AGENTS.md` pointer. An existing `dev` script is preserved; in that case run `npm run siebdruck` or `pnpm run siebdruck`. Use `--no-install` to skip installing dependencies. A starter appears only when there are no artboards.
+
+Open the studio URL. In another terminal in the project, run `npx siebdruck render poster@square` or `pnpm exec siebdruck render poster@square` to save the starter variant to `out/`. For PDF, select PDF in the studio and choose Save as PDF in the print dialog.
 
 See [the agent guide](docs/index.md) for artboard conventions, variants and export instructions.
 
