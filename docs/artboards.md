@@ -35,3 +35,20 @@ export default function Invitation({ message, color }: Props) {
 ```
 
 For `invitation.tsx`, the two IDs are `invitation` and `invitation@story`. Use letters, digits, hyphens or underscores for variant names. Reserve `@` for the variant separator. Both entries appear in the studio and have separate export files.
+
+For changes to a headline, image or palette, add a variant to the existing file. When asked to edit a specific variant, change only its overrides. Check the original and siblings with **Compare**. Variants inherit export presets and safe areas; replace `safeAreas` if the crop changes.
+
+For a set of named designs with no separate original, set `defaultVariant` to one of the keys:
+
+```tsx
+export const config = defineArtboard<{ name: string }>({
+  title: 'Speakers', size: [1080, 1080], unit: 'px',
+  defaultVariant: 'nico',
+  variants: {
+    nico: { title: 'Nico', props: { name: 'Nico' } },
+    alex: { title: 'Alex', props: { name: 'Alex' } },
+  },
+})
+```
+
+`speakers` now opens the Nico variant. Each named design keeps its own ID (`speakers@nico`, `speakers@alex`). Rendering the bare ID writes `speakers.png`; rendering a named ID includes the suffix. Make sure each variant supplies all required component props after inheritance.

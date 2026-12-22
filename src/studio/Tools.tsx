@@ -40,7 +40,7 @@ export const tools = [
   ['snapshot', 'Snapshot area (S)', SnapshotIcon],
 ] as const
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const [status, setStatus] = useState('')
   return (
     <button

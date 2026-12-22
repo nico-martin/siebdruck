@@ -51,3 +51,24 @@ test('presets are unambiguous and cannot be mixed with flags or batch export', (
     }),
   )
 })
+test('defaultVariant selects a named design without an extra original', () => {
+  const base = {
+    ...instagramPost,
+    defaultVariant: 'second',
+    props: { accent: 'red' },
+    variants: {
+      first: { props: { name: 'A' } },
+      second: { props: { name: 'B' } },
+    },
+  }
+  const boards = expandArtboard('speakers', base)
+  assert.deepEqual(
+    boards.map((b) => b.id),
+    ['speakers@second', 'speakers@first'],
+  )
+  assert.deepEqual(boards[0].config.props, { accent: 'red', name: 'B' })
+  assert.throws(
+    () => defineArtboard({ ...base, defaultVariant: 'missing' }),
+    /Unknown default variant/,
+  )
+})

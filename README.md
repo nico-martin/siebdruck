@@ -32,6 +32,8 @@ Press **?** for shortcuts. Use **I** to inspect an element and copy its details,
 
 See [Checking](docs/checking.md) for snapshot history, safe areas, export presets and headless CLI commands.
 
+Group alternate titles, images or layouts in one [artboard with variants](docs/artboards.md#props-and-variants). Use **Shift + ← / →** to switch variants. **Compare** opens a live grid or a synchronized side-by-side view. Equal-size variants also support a draggable divider and pixel differences.
+
 ## Develop the core
 
 ```sh

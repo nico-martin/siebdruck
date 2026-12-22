@@ -2,6 +2,8 @@ import { areaBounds, dimensions, type Artboard } from '../index.js'
 
 export type Issue = { level: 'error' | 'warning'; message: string }
 export type Report = {
+  group?: string
+  defaultVariant?: string
   id: string
   title?: string
   size?: readonly number[]

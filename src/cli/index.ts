@@ -57,13 +57,30 @@ try {
       }
       if (json) console.log(JSON.stringify(results, null, 2))
       else
-        for (const item of results) {
+        for (const [index, item] of results.entries()) {
           if (item.file) console.log(item.file)
           else if (command === 'inspect')
             console.log(JSON.stringify(item, null, 2))
           else {
+            const group = command === 'list' ? item.group : undefined
+            if (
+              group &&
+              results[index - 1]?.id !== group &&
+              results[index - 1]?.group !== group
+            )
+              console.log(group)
+            const prefix = group
+              ? results[index + 1]?.group === group
+                ? '  ├─ '
+                : '  └─ '
+              : ''
+            const marker =
+              item.defaultVariant &&
+              item.id === `${group}@${item.defaultVariant}`
+                ? ' (default)'
+                : ''
             console.log(
-              `${item.id}  ${item.title ?? ''}  ${item.size?.join(' × ') ?? ''} ${item.unit ?? ''}`,
+              `${prefix}${item.id}${marker}  ${item.title ?? ''}  ${item.size?.join(' × ') ?? ''} ${item.unit ?? ''}`,
             )
             if (item.issues)
               console.log(

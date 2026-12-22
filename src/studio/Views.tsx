@@ -49,7 +49,7 @@ export function Dialog({
 }
 
 type Summary = { id: string; config?: Artboard; error?: string }
-function Thumbnail({ board }: { board: Summary }) {
+export function Thumbnail({ board }: { board: Summary }) {
   const ref = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(0)
   const { width, height } = dimensions(board.config!)
@@ -312,41 +312,7 @@ export function Comparison({
                 }
               />
               {mode === 'Slider' && (
-                <div
-                  className="wipe"
-                  style={{ left: split + '%' }}
-                  role="slider"
-                  tabIndex={0}
-                  aria-label="Comparison split"
-                  aria-valuenow={Math.round(split)}
-                  aria-valuetext={`${Math.round(split)}% snapshot, ${100 - Math.round(split)}% current`}
-                  onPointerDown={(e) => {
-                    if (e.button === 0 && e.isPrimary)
-                      e.currentTarget.setPointerCapture(e.pointerId)
-                  }}
-                  onPointerMove={(e) => {
-                    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-                    const frame = e.currentTarget.parentElement!.getBoundingClientRect()
-                    const percent = ((e.clientX - frame.left) / frame.width) * 100
-                    setSplit(Math.max(0, Math.min(100, percent)))
-                  }}
-                  onKeyDown={(e) => {
-                    const step = e.shiftKey ? 10 : 1
-                    const positions: Record<string, number> = {
-                      ArrowLeft: split - step,
-                      ArrowDown: split - step,
-                      ArrowRight: split + step,
-                      ArrowUp: split + step,
-                      Home: 0,
-                      End: 100,
-                    }
-                    if (!Object.hasOwn(positions, e.key)) return
-                    e.preventDefault()
-                    setSplit(Math.max(0, Math.min(100, positions[e.key])))
-                  }}
-                >
-                  <ChevronsLeftRight aria-hidden="true" />
-                </div>
+                <Divider split={split} setSplit={setSplit} />
               )}
             </div>
           </div>
@@ -357,10 +323,57 @@ export function Comparison({
   )
 }
 
+export function Divider({
+  split,
+  setSplit,
+}: {
+  split: number
+  setSplit: (n: number) => void
+}) {
+  return (
+    <div
+      className="wipe"
+      style={{ left: split + '%' }}
+      role="slider"
+      tabIndex={0}
+      aria-label="Comparison split"
+      aria-valuenow={Math.round(split)}
+      aria-valuetext={`${Math.round(split)}% left, ${100 - Math.round(split)}% right`}
+      onPointerDown={(e) => {
+        if (e.button === 0 && e.isPrimary)
+          e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+        const frame = e.currentTarget.parentElement!.getBoundingClientRect()
+        const percent = ((e.clientX - frame.left) / frame.width) * 100
+        setSplit(Math.max(0, Math.min(100, percent)))
+      }}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 10 : 1
+        const positions: Record<string, number> = {
+          ArrowLeft: split - step,
+          ArrowDown: split - step,
+          ArrowRight: split + step,
+          ArrowUp: split + step,
+          Home: 0,
+          End: 100,
+        }
+        if (!Object.hasOwn(positions, e.key)) return
+        e.preventDefault()
+        setSplit(Math.max(0, Math.min(100, positions[e.key])))
+      }}
+    >
+      <ChevronsLeftRight aria-hidden="true" />
+    </div>
+  )
+}
+
 export const shortcuts = [
   ['+ / −', 'Zoom in / out'],
   ['0 / 1', 'Fit / actual size'],
   ['← / →', 'Previous / next artboard'],
+  ['Shift + ← / →', 'Previous / next variant'],
   ['G', 'Alignment grid'],
   ['V', 'Preview'],
   ['I', 'Inspect element'],

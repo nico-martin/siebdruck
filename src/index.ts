@@ -21,6 +21,7 @@ export type Artboard<Props extends object = object> = {
   title: string
   size: Size
   props?: Props
+  defaultVariant?: string
   variants?: Record<
     string,
     Settings & {
@@ -55,6 +56,11 @@ export function defineArtboard<Props extends object = object>(
       'Expected a title, two positive dimensions, px/mm/in and an integer ppi for print.',
     )
   }
+  if (
+    config.defaultVariant !== undefined &&
+    !Object.hasOwn(config.variants ?? {}, config.defaultVariant)
+  )
+    throw Error(`Unknown default variant: ${config.defaultVariant}`)
   for (const key of Object.keys(config.variants ?? {})) {
     if (!/^[a-zA-Z0-9_-]+$/.test(key)) throw Error(`Invalid variant ID: ${key}`)
   }
@@ -109,10 +115,15 @@ export function presetName(p: ExportPreset) {
 }
 
 export function expandArtboard(id: string, config: Artboard) {
-  const { variants, ...base } = defineArtboard(config)
+  const { variants, defaultVariant, ...base } = defineArtboard(config)
+  const entries = Object.entries(variants ?? {})
+  if (defaultVariant)
+    entries.sort(
+      ([a], [b]) => Number(b === defaultVariant) - Number(a === defaultVariant),
+    )
   return [
-    { id, config: base },
-    ...Object.entries(variants ?? {}).map(([key, variant]) => ({
+    ...(defaultVariant ? [] : [{ id, config: base }]),
+    ...entries.map(([key, variant]) => ({
       id: `${id}@${key}`,
       config: defineArtboard({
         ...base,

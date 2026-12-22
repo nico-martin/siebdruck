@@ -3,14 +3,12 @@ import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import {
   Download,
-  Frame,
   Minus,
   Plus,
   Maximize,
   Sun,
   Moon,
   ArrowUpRight,
-  Check,
   PanelLeft,
   PanelRight,
   Layers,
@@ -33,6 +31,13 @@ import {
 } from './Tools.js'
 import { Comparison, Overview, Shortcuts } from './Views.js'
 import {
+  BoardTree,
+  VariantBar,
+  VariantDetails,
+  VariantComparison,
+  reopenBoard,
+} from './Variants.js'
+import {
   dimensions,
   expandArtboard,
   presetName,
@@ -53,8 +58,9 @@ import mono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin
 
 if (document.title === 'Siebdruck') document.title = `${name} · Siebdruck`
 
-type Board = {
+export type Board = {
   id: string
+  source?: Artboard
   config?: Artboard
   Content?: ComponentType
   error?: string
@@ -63,24 +69,30 @@ const bare = location.pathname.startsWith('/artboard/')
 const wanted = decodeURIComponent(
   bare ? location.pathname.slice(10) : location.hash.slice(1),
 )
-const boards: Board[] = (
-  await Promise.all(
-    files
-      .filter(([id]) => !bare || wanted === id || wanted.startsWith(id + '@'))
-      .map(async ([id, load]) => {
-        try {
-          const mod = await load()
-          if (!mod.default) throw Error('Missing default component')
-          return expandArtboard(id, mod.config).map((board) => ({
-            ...board,
-            Content: mod.default,
-          }))
-        } catch (e) {
-          return [{ id, error: String(e) }]
-        }
-      }),
+const groups: Board[][] = await Promise.all(
+  files
+    .filter(([id]) => !bare || wanted === id || wanted.startsWith(id + '@'))
+    .map(async ([id, load]) => {
+      try {
+        const mod = await load()
+        if (!mod.default) throw Error('Missing default component')
+        return expandArtboard(id, mod.config).map((board) => ({
+          ...board,
+          source: mod.config,
+          Content: mod.default,
+        }))
+      } catch (e) {
+        return [{ id, error: String(e) }]
+      }
+    }),
+)
+const boards = groups.flat()
+function lookup(id: string) {
+  return (
+    boards.find((b) => b.id === id) ||
+    groups.find((g) => g[0].id.split('@')[0] === id)?.[0]
   )
-).flat()
+}
 
 function mount(
   parent: HTMLElement,
@@ -108,7 +120,8 @@ async function runCommand({
   job,
   request,
 }: Command & { request: string }): Promise<Report[]> {
-  const selected = id ? boards.filter((b) => b.id === id) : boards
+  const match = id && lookup(id)
+  const selected = id ? (match ? [match] : []) : boards
   if (!selected.length && id)
     throw Error(
       `Unknown artboard: ${id}. Available: ${boards.map((b) => b.id).join(', ')}`,
@@ -118,6 +131,8 @@ async function runCommand({
     const { config } = board
     const report: Report = {
       id: board.id,
+      group: board.id.includes('@') ? board.id.split('@')[0] : undefined,
+      defaultVariant: board.source?.defaultVariant,
       title: config?.title,
       size: config?.size,
       unit: config?.unit,
@@ -154,7 +169,7 @@ async function runCommand({
           throw Error('Scale is only available for pixel artboards.')
         const blob = await renderArtboard(request, options)
         if (!error) {
-          report.file = board.id + '.' + options.format
+          report.file = job.id + '.' + options.format
           await saveExport(report.file, blob)
         }
       } else
@@ -197,7 +212,7 @@ async function handleRender(job: RenderJob) {
   }
 }
 
-function useKeys(handler: (key: string) => void) {
+function useKeys(handler: (key: string, shift: boolean) => void) {
   useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (
@@ -217,7 +232,7 @@ function useKeys(handler: (key: string) => void) {
       )
         return
       if (e.repeat && !['+', '-', '='].includes(e.key)) return
-      handler(e.key)
+      handler(e.key, e.shiftKey)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -283,13 +298,12 @@ function Preview({
     const observer = new ResizeObserver(update)
     observer.observe(area)
     update()
-    const cleanup = mount(paper, board, fail)
     return () => {
       observer.disconnect()
-      cleanup?.()
       scroll.remove()
     }
-  }, [board])
+  }, [width, height])
+  useLayoutEffect(() => mount(paper, board, fail), [paper, board, fail])
   useLayoutEffect(() => {
     const w = width * factor,
       h = height * factor
@@ -314,7 +328,7 @@ function Preview({
       <div className="area" ref={ref} />
       {!present && (
         <Overlay
-          key={tool}
+          key={board.id + ':' + tool}
           space={space}
           id={board.id}
           config={board.config!}
@@ -605,13 +619,15 @@ function Studio() {
         ? 'dark'
         : 'light')) === 'dark',
   )
-  const [board, select] = useState(
-    boards.find((b) => b.id === wanted) ?? boards[0],
-  )
+  const [board, select] = useState(lookup(wanted) ?? boards[0])
   const [error, fail] = useState('')
   const [panel, setPanel] = useState('')
   const [present, setPresent] = useState(false)
-  const [dialog, setDialog] = useState<'overview' | 'keys' | null>(null)
+  const group = groups.find((g) => g.includes(board)) ?? []
+  const variants = group.length > 1
+  const [dialog, setDialog] = useState<'overview' | 'keys' | 'variants' | null>(
+    variants && reopenBoard === board.id ? 'variants' : null,
+  )
   const [background, setBackground] = useState('#ffffff')
   const [area, setArea] = useState(-1)
   const [tool, setTool] = useState<Tool>('select')
@@ -633,7 +649,7 @@ function Studio() {
     setDialog(null)
     setPanel('')
   }
-  useKeys((key) => {
+  useKeys((key, shift) => {
     if (key === 'Escape') {
       setPresent(false)
       activate('select')
@@ -646,14 +662,19 @@ function Studio() {
       return
     }
     if (board && (key === 'ArrowLeft' || key === 'ArrowRight')) {
-      choose(
-        boards[
-          (boards.indexOf(board) +
-            (key === 'ArrowLeft' ? -1 : 1) +
-            boards.length) %
-            boards.length
-        ],
-      )
+      const direction = key === 'ArrowLeft' ? -1 : 1
+      if (shift)
+        choose(
+          group[
+            (group.indexOf(board) + direction + group.length) % group.length
+          ],
+        )
+      else if (groups.length > 1)
+        choose(
+          groups[
+            (groups.indexOf(group) + direction + groups.length) % groups.length
+          ][0],
+        )
     }
     if (present) return
     if (key === '?') setDialog('keys')
@@ -677,6 +698,14 @@ function Studio() {
       }
     >
       {dialog === 'keys' && <Shortcuts close={() => setDialog(null)} />}
+      {dialog === 'variants' && (
+        <VariantComparison
+          group={group}
+          board={board}
+          choose={choose}
+          close={() => setDialog(null)}
+        />
+      )}
       {dialog === 'overview' && (
         <Overview
           boards={boards}
@@ -753,18 +782,15 @@ function Studio() {
       </header>
       <nav>
         <h2>
-          Artboards <small>{boards.length}</small>
+          Artboards <small>{groups.length}</small>
         </h2>
-        {boards.map((b) => (
-          <button
-            key={b.id}
-            aria-current={b === board}
-            onClick={() => choose(b)}
-          >
-            <Frame />
-            {b.config?.title ?? b.id}
-            {b === board && <Check />}
-          </button>
+        {groups.map((items) => (
+          <BoardTree
+            key={items[0].id}
+            group={items}
+            board={board}
+            choose={choose}
+          />
         ))}
         {board?.config && (
           <>
@@ -791,12 +817,20 @@ function Studio() {
           </>
         )}
       </nav>
-      <main>
+      <main className={variants && !present ? 'with-variants' : ''}>
+        {variants && !present && (
+          <VariantBar
+            group={group}
+            board={board}
+            choose={choose}
+            compare={() => setDialog('variants')}
+          />
+        )}
         {message ? (
           <pre>{message}</pre>
         ) : board ? (
           <Preview
-            key={board.id}
+            key={`${group[0].id}:${board.config?.size.join('x')}`}
             board={board}
             fail={fail}
             background={background}
@@ -815,8 +849,11 @@ function Studio() {
             {tool !== 'select' && (
               <ToolInfo id={board.id} tool={tool} reading={reading} />
             )}
+            {board.id.includes('@') && (
+              <VariantDetails key={`variant:${board.id}`} board={board} />
+            )}
             <Inspector
-              key={board.id}
+              key={`inspector:${board.id}`}
               id={board.id}
               config={board.config}
               disabled={!!message}
@@ -851,13 +888,13 @@ if (bare) {
   const show = (s: string) => {
     document.body.textContent = s
   }
-  const board = boards.find((b) => b.id === wanted)
+  const board = lookup(wanted)
   const print = new URLSearchParams(location.search).get('print')
   if (board?.config) {
     if (print === null) mount(document.body, board, show)
     else {
       flushSync(() => mount(document.body, board, show))
-      const node = document.getElementById('siebdruck-' + wanted)
+      const node = document.getElementById('siebdruck-' + board.id)
       if (node)
         printBoard(node, board.config, Number(print)).catch((e) =>
           show(String(e)),
