@@ -26,6 +26,12 @@ Open the studio URL. In another terminal in the project, run `npx siebdruck rend
 
 See [the agent guide](docs/index.md) for artboard conventions, variants and export instructions.
 
+Press **G** or use the grid button beside Fit to overlay an alignment grid on the artwork. The adjacent arrow opens grid settings. The grid only appears in the studio.
+
+Press **?** for shortcuts. Use **I** to inspect an element and copy its details, **M** to measure, **C** to sample a color, and **V** to return to preview. **O** opens the artboard overview. **P** presents the artwork; use the arrow keys to switch boards. Take a snapshot before editing, then compare with a slider, side by side, or in difference mode.
+
+See [Checking](docs/checking.md) for snapshot history, safe areas, export presets and headless CLI commands.
+
 ## Develop the core
 
 ```sh

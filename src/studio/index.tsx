@@ -16,11 +16,35 @@ import {
   Layers,
   FileCode2,
   Printer,
+  Github,
+  Keyboard,
+  Presentation,
+  LayoutGrid,
+  X,
 } from 'lucide-react'
 import { files, name } from 'virtual:siebdruck'
-import { dimensions, expandArtboard, type Artboard } from '../index.js'
+import {
+  ViewSettings,
+  ToolInfo,
+  Overlay,
+  tools,
+  type Reading,
+  type Tool,
+} from './Tools.js'
+import { Comparison, Overview, Shortcuts } from './Views.js'
+import {
+  dimensions,
+  expandArtboard,
+  presetName,
+  type Artboard,
+} from '../index.js'
+import { inspectBoard, type Report } from './inspect.js'
+import type { Command } from '../cli/headless.js'
+import manifest from '../../package.json?raw'
+const version: string = JSON.parse(manifest).version
 import { renderArtboard, saveExport, type Format } from '../export/index.js'
 import { pageSize, printBoard } from '../export/print.js'
+import { Grid } from './Grid.js'
 import type { RenderJob } from '../cli/render.js'
 import css from './style.css?inline'
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'
@@ -76,59 +100,164 @@ function mount(
   }
 }
 
+async function runCommand({
+  command,
+  id,
+  job,
+  request,
+}: Command & { request: string }): Promise<Report[]> {
+  const selected = id ? boards.filter((b) => b.id === id) : boards
+  if (!selected.length && id)
+    throw Error(
+      `Unknown artboard: ${id}. Available: ${boards.map((b) => b.id).join(', ')}`,
+    )
+  const reports: Report[] = []
+  for (const board of selected) {
+    const { config } = board
+    const report: Report = {
+      id: board.id,
+      title: config?.title,
+      size: config?.size,
+      unit: config?.unit,
+      ppi: config?.ppi,
+      exports: config?.exports,
+      safeAreas: config?.safeAreas,
+      error: board.error,
+    }
+    reports.push(report)
+    if (!config || command === 'list') continue
+    const host = document.createElement('siebdruck-capture')
+    host.style.cssText = 'position:fixed;top:0;left:-100000px;display:block'
+    let cleanup: (() => void) | undefined
+    let error: string | undefined
+    try {
+      document.body.append(host)
+      flushSync(() => {
+        cleanup = mount(
+          host,
+          board,
+          (s) => {
+            error = s
+          },
+          request,
+        )
+      })
+      if (error) throw Error(error)
+      if (job) {
+        const preset = config.exports?.find((p) => presetName(p) === job.preset)
+        if (job.preset && !preset)
+          throw Error(`Unknown preset "${job.preset}" for ${board.id}`)
+        const options = { ...job, ...preset, config }
+        if (config.ppi && options.scale !== 1)
+          throw Error('Scale is only available for pixel artboards.')
+        const blob = await renderArtboard(request, options)
+        if (!error) {
+          report.file = board.id + '.' + options.format
+          await saveExport(report.file, blob)
+        }
+      } else
+        Object.assign(
+          report,
+          await inspectBoard(
+            host.firstElementChild as HTMLElement,
+            config,
+            command === 'inspect',
+          ),
+        )
+    } catch (e) {
+      error = String(e)
+    } finally {
+      cleanup?.()
+      host.remove()
+      report.error = error
+    }
+  }
+  return reports
+}
 async function handleRender(job: RenderJob) {
-  const host = document.createElement('siebdruck-capture')
-  host.style.cssText = 'position:fixed;top:0;left:-100000px;display:block'
-  let cleanup: (() => void) | undefined
-  let error: string | undefined
   try {
-    const board = boards.find((b) => b.id === job.id)
-    if (!board?.config)
-      throw Error(
-        board?.error ??
-          `Unknown artboard: ${job.id}. Available: ${boards.map((b) => b.id).join(', ')}`,
-      )
-    if (board.config.ppi && job.scale !== 1)
-      throw Error('Scale is only available for pixel artboards.')
-    document.body.append(host)
-    flushSync(() => {
-      cleanup = mount(
-        host,
-        board,
-        (s) => {
-          error = s
-        },
-        job.request,
-      )
+    const [result] = await runCommand({
+      command: 'render',
+      id: job.id,
+      job,
+      request: job.request,
     })
-    if (error) throw Error(error)
-    const blob = await renderArtboard(job.request, {
-      ...job,
-      config: board.config,
+    import.meta.hot?.send('siebdruck:done', {
+      request: job.request,
+      error: result.error,
+      format: result.file?.split('.').pop(),
     })
-    if (!error) await saveExport(job.id + '.' + job.format, blob)
   } catch (e) {
-    error = String(e)
-  } finally {
-    cleanup?.()
-    host.remove()
-    import.meta.hot?.send('siebdruck:done', { request: job.request, error })
+    import.meta.hot?.send('siebdruck:done', {
+      request: job.request,
+      error: String(e),
+    })
   }
 }
 
-function Preview({ board, fail }: { board: Board; fail: (s: string) => void }) {
+function useKeys(handler: (key: string) => void) {
+  useLayoutEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (
+        e.defaultPrevented ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.isComposing
+      )
+        return
+      const target = e.composedPath()[0]
+      if (target instanceof Element && target.closest('dialog')) return
+      if (
+        e.key !== 'Escape' &&
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input,select,textarea'))
+      )
+        return
+      if (e.repeat && !['+', '-', '='].includes(e.key)) return
+      handler(e.key)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+}
+
+function Preview({
+  board,
+  fail,
+  background,
+  area,
+  tool,
+  report,
+  present,
+}: {
+  board: Board
+  fail: (s: string) => void
+  background: string
+  area: number
+  tool: Tool
+  report: (reading: Reading) => void
+  present: boolean
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState<number>()
   const [fit, setFit] = useState(1)
   const { width, height } = dimensions(board.config!)
-  const factor = zoom ?? fit
+  const factor = present ? fit : (zoom ?? fit)
+  useKeys((key) => {
+    if (present) return
+    if (key === '+' || key === '=') setZoom(factor * 1.25)
+    if (key === '-') setZoom(Math.max(0.01, factor / 1.25))
+    if (key === '0') setZoom(undefined)
+    if (key === '1') setZoom(1)
+  })
   const [scroll] = useState(() => document.createElement('siebdruck-viewport'))
   const [paper] = useState(() => document.createElement('siebdruck-paper'))
+  const [space] = useState(() => document.createElement('siebdruck-space'))
   useLayoutEffect(() => {
     const area = ref.current!
     scroll.style.cssText =
       'position:fixed;overflow:auto;z-index:2;display:block'
-    const space = document.createElement('siebdruck-space')
     space.style.cssText =
       'display:grid;min-width:100%;min-height:100%;place-items:center;overflow:clip'
     space.append(paper)
@@ -166,7 +295,8 @@ function Preview({ board, fail }: { board: Board; fail: (s: string) => void }) {
       width: w + 56 + 'px',
       height: h + 56 + 'px',
     })
-    paper.style.cssText = `display:block;position:absolute;transform:scale(${factor});width:${width}px;height:${height}px;background:white;box-shadow:0 2px 6px #15172919,0 8px 24px #15172912`
+    paper.style.cssText = `display:block;position:absolute;transform:scale(${factor});width:${width}px;height:${height}px;box-shadow:0 2px 6px #15172919,0 8px 24px #15172912`
+    paper.style.background = background
     // Contain the unscaled layout box at small zoom levels.
     paper.parentElement!.style.position = 'relative'
     scroll.scrollTo(
@@ -174,31 +304,51 @@ function Preview({ board, fail }: { board: Board; fail: (s: string) => void }) {
       (h + 56 - scroll.clientHeight) / 2,
     )
   }, [factor])
+  useLayoutEffect(() => {
+    paper.style.background = background
+  }, [paper, background])
   return (
     <>
       <div className="area" ref={ref} />
-      <div className="zoom">
-        <button
-          title="Zoom out"
-          onClick={() => setZoom(Math.max(0.01, factor / 1.25))}
-        >
-          <Minus />
-        </button>
-        <button
-          className="number"
-          title="Actual size (100%)"
-          onClick={() => setZoom(1)}
-        >
-          {Math.round(factor * 100)}%
-        </button>
-        <button title="Zoom in" onClick={() => setZoom(factor * 1.25)}>
-          <Plus />
-        </button>
-        <i />
-        <button title="Fit to view" onClick={() => setZoom(undefined)}>
-          <Maximize /> Fit
-        </button>
-      </div>
+      {!present && (
+        <Overlay
+          key={tool}
+          space={space}
+          id={board.id}
+          config={board.config!}
+          tool={tool}
+          area={area}
+          width={width * factor}
+          height={height * factor}
+          report={report}
+        />
+      )}
+      {!present && (
+        <div className="zoom">
+          <button
+            title="Zoom out"
+            onClick={() => setZoom(Math.max(0.01, factor / 1.25))}
+          >
+            <Minus />
+          </button>
+          <button
+            className="number"
+            title="Actual size (100%)"
+            onClick={() => setZoom(1)}
+          >
+            {Math.round(factor * 100)}%
+          </button>
+          <button title="Zoom in" onClick={() => setZoom(factor * 1.25)}>
+            <Plus />
+          </button>
+          <i />
+          <button title="Fit to view" onClick={() => setZoom(undefined)}>
+            <Maximize /> Fit
+          </button>
+          <i />
+          <Grid space={space} width={width * factor} height={height * factor} />
+        </div>
+      )}
     </>
   )
 }
@@ -207,10 +357,12 @@ function Inspector({
   id,
   config,
   disabled,
+  present,
 }: {
   id: string
   config: Artboard
   disabled: boolean
+  present: boolean
 }) {
   const [format, setFormat] = useState<Format | 'pdf'>('png')
   const [bleed, setBleed] = useState(config.ppi ? 3 : 0)
@@ -221,6 +373,16 @@ function Inspector({
   const [status, setStatus] = useState('')
   const busy = status === 'Exporting…'
   const file = id + '.' + format
+  useKeys((key) => {
+    if (
+      key === 'e' &&
+      !present &&
+      !disabled &&
+      !busy &&
+      (format !== 'pdf' || valid)
+    )
+      void save()
+  })
   async function save() {
     if (format === 'pdf') {
       window.open(
@@ -281,6 +443,33 @@ function Inspector({
       </section>
       <fieldset disabled={busy} onChange={() => setStatus('')}>
         <strong>Export</strong>
+        {!!config.exports?.length && (
+          <label>
+            Preset
+            <select
+              aria-label="Export preset"
+              value=""
+              onChange={(e) => {
+                const preset = config.exports?.[+e.target.value]
+                if (!preset) return
+                setFormat(preset.format)
+                setQuality(preset.quality ?? 90)
+                setScale(preset.scale ?? 1)
+                setTransparent(preset.transparent ?? false)
+                setStatus('')
+              }}
+            >
+              <option value="" disabled>
+                Apply preset…
+              </option>
+              {config.exports.map((preset, i) => (
+                <option value={i} key={i}>
+                  {presetName(preset)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>Format</label>
         <div className="formats">
           {(['png', 'jpg', 'webp', 'pdf'] as const).map((f) => (
@@ -419,9 +608,88 @@ function Studio() {
   )
   const [error, fail] = useState('')
   const [panel, setPanel] = useState('')
+  const [present, setPresent] = useState(false)
+  const [dialog, setDialog] = useState<'overview' | 'keys' | null>(null)
+  const [background, setBackground] = useState('#ffffff')
+  const [area, setArea] = useState(-1)
+  const [tool, setTool] = useState<Tool>('select')
+  const [reading, report] = useState<Reading>({})
   const message = error || board?.error
+  function activate(next: Tool) {
+    setTool(next)
+    report({})
+    setPanel('')
+  }
+  function choose(b: Board) {
+    history.replaceState(null, '', '#' + encodeURIComponent(b.id))
+    if (board !== b) {
+      select(b)
+      fail('')
+      setArea(-1)
+      report({})
+    }
+    setDialog(null)
+    setPanel('')
+  }
+  useKeys((key) => {
+    if (key === 'Escape') {
+      setPresent(false)
+      activate('select')
+      setDialog(null)
+      return
+    }
+    if (key === 'p' && board) {
+      setPresent(!present)
+      setPanel('')
+      return
+    }
+    if (board && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+      choose(
+        boards[
+          (boards.indexOf(board) +
+            (key === 'ArrowLeft' ? -1 : 1) +
+            boards.length) %
+            boards.length
+        ],
+      )
+    }
+    if (present) return
+    if (key === '?') setDialog('keys')
+    if (key === 'o') setDialog('overview')
+    const shortcuts: Record<string, Tool> = {
+      i: 'inspect',
+      v: 'select',
+      m: 'measure',
+      c: 'color',
+    }
+    if (shortcuts[key]) activate(shortcuts[key])
+  })
   return (
-    <div className={'studio ' + (dark ? 'dark ' : '') + panel}>
+    <div
+      className={
+        'studio ' +
+        (dark ? 'dark ' : '') +
+        panel +
+        (present ? ' presenting' : '')
+      }
+    >
+      {dialog === 'keys' && <Shortcuts close={() => setDialog(null)} />}
+      {dialog === 'overview' && (
+        <Overview
+          boards={boards}
+          choose={choose}
+          close={() => setDialog(null)}
+        />
+      )}
+      {present && (
+        <button
+          className="exit"
+          title="Exit presentation (Esc)"
+          onClick={() => setPresent(false)}
+        >
+          <X />
+        </button>
+      )}
       <header>
         <button
           className="mobile"
@@ -447,6 +715,22 @@ function Studio() {
           )}
         </div>
         <i />
+        <button title="Overview (O)" onClick={() => setDialog('overview')}>
+          <LayoutGrid />
+        </button>
+        <button
+          title="Present (P)"
+          disabled={!board}
+          onClick={() => setPresent(true)}
+        >
+          <Presentation />
+        </button>
+        <button
+          title="Keyboard shortcuts (?)"
+          onClick={() => setDialog('keys')}
+        >
+          <Keyboard />
+        </button>
         <button
           title={dark ? 'Light mode' : 'Dark mode'}
           onClick={() => {
@@ -472,39 +756,89 @@ function Studio() {
           <button
             key={b.id}
             aria-current={b === board}
-            onClick={() => {
-              history.replaceState(null, '', '#' + encodeURIComponent(b.id))
-              if (board !== b) {
-                select(b)
-                fail('')
-              }
-              setPanel('')
-            }}
+            onClick={() => choose(b)}
           >
             <Frame />
             {b.config?.title ?? b.id}
             {b === board && <Check />}
           </button>
         ))}
+        {board?.config && (
+          <>
+            <h2>Tools</h2>
+            <div className="tools">
+              {tools.map(([key, title, Icon]) => (
+                <button
+                  title={title}
+                  key={key}
+                  aria-label={title}
+                  aria-pressed={key === tool}
+                  onClick={() => activate(tool === key ? 'select' : key)}
+                >
+                  <Icon />
+                </button>
+              ))}
+            </div>
+            <Comparison
+              key={board.id}
+              id={board.id}
+              config={board.config}
+              disabled={!!message}
+            />
+          </>
+        )}
       </nav>
       <main>
         {message ? (
           <pre>{message}</pre>
         ) : board ? (
-          <Preview key={board.id} board={board} fail={fail} />
+          <Preview
+            key={board.id}
+            board={board}
+            fail={fail}
+            background={background}
+            area={area}
+            tool={tool}
+            report={report}
+            present={present}
+          />
         ) : (
           <pre>Add a .tsx file in artboards/ to begin.</pre>
         )}
       </main>
       <aside>
         {board?.config && (
-          <Inspector
-            key={board.id}
-            id={board.id}
-            config={board.config}
-            disabled={!!message}
-          />
+          <>
+            {tool !== 'select' && (
+              <ToolInfo id={board.id} tool={tool} reading={reading} />
+            )}
+            <Inspector
+              key={board.id}
+              id={board.id}
+              config={board.config}
+              disabled={!!message}
+              present={present}
+            />
+            <ViewSettings
+              config={board.config}
+              area={area}
+              setArea={setArea}
+              background={background}
+              setBackground={setBackground}
+            />
+          </>
         )}
+        <footer>
+          <code>Siebdruck v{version}</code>
+          <a
+            href="https://github.com/nico-martin/siebdruck"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <Github />
+            GitHub
+          </a>
+        </footer>
       </aside>
     </div>
   )
@@ -527,6 +861,23 @@ if (bare) {
         )
     }
   } else show(board?.error ?? 'Unknown artboard')
+} else if (new URLSearchParams(location.search).has('headless')) {
+  import.meta.hot?.on(
+    'siebdruck:command',
+    async (command: Command & { request: string }) => {
+      const { request } = command
+      try {
+        const reports = await runCommand(command)
+        import.meta.hot?.send('siebdruck:result', { request, reports })
+      } catch (error) {
+        import.meta.hot?.send('siebdruck:result', {
+          request,
+          error: String(error),
+        })
+      }
+    },
+  )
+  import.meta.hot?.send('siebdruck:headless', {})
 } else {
   let queue = Promise.resolve()
   import.meta.hot?.on('siebdruck:render', (job: RenderJob) => {

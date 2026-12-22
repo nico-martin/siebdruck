@@ -7,7 +7,12 @@ import { bridge } from './render.js'
 
 export const core = fileURLToPath(new URL('../../', import.meta.url))
 
-export function studio(root: string, name: string, out: string): Plugin {
+export function studio(
+  root: string,
+  name: string,
+  out: string,
+  headless = false,
+): Plugin {
   const dir = resolve(root, 'artboards')
   const entry = normalizePath(resolve(core, 'dist/studio/index.js'))
   const registry = 'virtual:siebdruck'
@@ -29,7 +34,7 @@ export function studio(root: string, name: string, out: string): Plugin {
     },
     async configureServer(server) {
       await mkdir(dir, { recursive: true })
-      await bridge(server, root, out)
+      if (!headless) await bridge(server, root, out)
       server.watcher.on('all', (event, path) => {
         if (
           (event === 'add' || event === 'unlink') &&

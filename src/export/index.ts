@@ -10,6 +10,27 @@ export async function ready(node: HTMLElement) {
   )
   await document.fonts.ready
 }
+
+export async function snapshot(id: string, config: Artboard) {
+  const node = document.getElementById('siebdruck-' + id)
+  if (!node) throw Error('Artboard is not mounted')
+  await ready(node)
+  const { width, height } = dimensions(config)
+  const canvas = await snapdom.toCanvas(node, {
+    width: Math.round(width),
+    height: Math.round(height),
+    dpr: 1,
+    embedFonts: true,
+    backgroundColor: '#fff',
+  })
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) =>
+        blob ? resolve(blob) : reject(Error('Could not capture snapshot.')),
+      'image/png',
+    ),
+  )
+}
 export async function saveExport(file: string, blob: Blob) {
   const response = await fetch('/__export/' + encodeURIComponent(file), {
     method: 'POST',

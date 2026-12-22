@@ -20,6 +20,7 @@ export function parseRender(args: string[]) {
       scale: { type: 'string', default: '1' },
       quality: { type: 'string', default: '90' },
       transparent: { type: 'boolean', default: false },
+      preset: { type: 'string' },
     },
   })
   const { format, transparent } = values
@@ -27,6 +28,16 @@ export function parseRender(args: string[]) {
     quality = Number(values.quality)
   if (positionals.length !== 1 || !positionals[0])
     throw Error('Usage: siebdruck render <id>')
+  if (
+    values.preset !== undefined &&
+    (!values.preset ||
+      args.some((arg) =>
+        /^--(format|quality|transparent|scale)(=|$)/.test(arg),
+      ))
+  )
+    throw Error(
+      'Use --preset by itself, without format, scale, quality or transparency flags.',
+    )
   if (format !== 'png' && format !== 'jpg' && format !== 'webp')
     throw Error('Use png, jpg or webp. PDF requires the browser print dialog.')
   if (transparent && format === 'jpg') throw Error('JPG cannot be transparent.')
@@ -41,6 +52,7 @@ export function parseRender(args: string[]) {
     )
   return {
     id: positionals[0],
+    preset: values.preset,
     format: format as 'png' | 'jpg' | 'webp',
     scale,
     quality,

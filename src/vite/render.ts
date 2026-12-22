@@ -37,12 +37,12 @@ export async function bridge(server: ViteDevServer, root: string, out: string) {
         if (!client)
           throw Error('Open the studio in a browser before rendering.')
         const request = randomUUID()
-        const finish = (error?: string) => {
+        const finish = (error?: string, format = job.format) => {
           cleanup()
           socket.end(
             JSON.stringify({
               error,
-              file: resolve(out, job.id + '.' + job.format),
+              file: resolve(out, job.id + '.' + format),
             }),
           )
         }
@@ -52,11 +52,15 @@ export async function bridge(server: ViteDevServer, root: string, out: string) {
         )
         const closed = () => finish('Studio disconnected during render.')
         const done = (
-          result: { request: string; error?: string },
+          result: {
+            request: string
+            error?: string
+            format?: typeof job.format
+          },
           from: WebSocketClient,
         ) => {
           if (client === from && result.request === request)
-            finish(result.error)
+            finish(result.error, result.format)
         }
         function cleanup() {
           clearTimeout(timer)
