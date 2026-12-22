@@ -51,6 +51,8 @@ import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff
 import nunito from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2'
 import mono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2'
 
+if (document.title === 'Siebdruck') document.title = `${name} · Siebdruck`
+
 type Board = {
   id: string
   config?: Artboard
