@@ -46,10 +46,10 @@ interface Options {
   scale: number
   transparent: boolean
 }
-export async function renderArtboard(
+export async function renderCanvas(
   id: string,
-  { config, format, quality, scale, transparent }: Options,
-): Promise<Blob> {
+  { config, format, scale, transparent }: Omit<Options, 'quality'>,
+) {
   const node = document.getElementById('siebdruck-' + id)
   if (!node) throw Error('Artboard is not mounted')
   await ready(node)
@@ -64,6 +64,14 @@ export async function renderArtboard(
   })
   if (canvas.width !== width || canvas.height !== height)
     throw Error('Output exceeds browser canvas limits')
+  return canvas
+}
+export async function renderArtboard(
+  id: string,
+  options: Options,
+): Promise<Blob> {
+  const { config, format, quality, scale } = options
+  const canvas = await renderCanvas(id, options)
   const type = format === 'jpg' ? 'image/jpeg' : 'image/' + format
   const blob = await new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(

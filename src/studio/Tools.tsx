@@ -6,13 +6,14 @@ import {
   ScanSearch,
   Ruler,
   Pipette,
+  Scan,
   MousePointer2,
 } from 'lucide-react'
-import { areaBounds, type Artboard } from '../index.js'
+import { areaBounds, dimensions, type Artboard } from '../index.js'
 import { describe } from './inspect.js'
-import { renderArtboard } from '../export/index.js'
+import { renderArtboard, renderCanvas } from '../export/index.js'
 
-export type Tool = 'select' | 'inspect' | 'measure' | 'color'
+export type Tool = 'select' | 'inspect' | 'measure' | 'color' | 'snapshot'
 type Point = { x: number; y: number }
 type ElementInfo = ReturnType<typeof describe>
 export type Reading = {
@@ -20,12 +21,23 @@ export type Reading = {
   value?: string
   color?: string
   error?: string
+  status?: string
 }
+function SnapshotIcon() {
+  return (
+    <Scan aria-hidden="true" style={{ width: 20, height: 20 }}>
+      <path d="M7 9h2l1.5-2h3L15 9h2a1.5 1.5 0 0 1 1.5 1.5v5A1.5 1.5 0 0 1 17 17H7a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 7 9Z" />
+      <circle cx="12" cy="12.75" r="2" />
+    </Scan>
+  )
+}
+
 export const tools = [
   ['select', 'Preview (V)', MousePointer2],
   ['inspect', 'Inspect element (I)', ScanSearch],
   ['measure', 'Measure (M)', Ruler],
   ['color', 'Pick color (C)', Pipette],
+  ['snapshot', 'Snapshot area (S)', SnapshotIcon],
 ] as const
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -101,7 +113,13 @@ export function ToolInfo({
   return (
     <section className="tool-info">
       <strong>{name}</strong>
-      {error ? (
+      {tool === 'snapshot' ? (
+        <p role="status">
+          {error ||
+            reading.status ||
+            'Drag a box over the artwork. Release to copy it as a PNG.'}
+        </p>
+      ) : error ? (
         <p>{error}</p>
       ) : info ? (
         <div>
@@ -267,6 +285,44 @@ async function sample(id: string, config: Artboard, point: Point) {
   }
 }
 
+type Box = { start: Point; end: Point }
+function bounds({ start, end }: Box, width: number, height: number) {
+  const x = Math.round(Math.min(start.x, end.x) * width)
+  const y = Math.round(Math.min(start.y, end.y) * height)
+  return {
+    x,
+    y,
+    width: Math.round(Math.max(start.x, end.x) * width) - x,
+    height: Math.round(Math.max(start.y, end.y) * height) - y,
+  }
+}
+
+async function regionPNG(
+  id: string,
+  config: Artboard,
+  rect: ReturnType<typeof bounds>,
+) {
+  const source = await renderCanvas(id, {
+    config,
+    format: 'png',
+    scale: 1,
+    transparent: false,
+  })
+  const canvas = document.createElement('canvas')
+  const { x, y, width, height } = rect
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw Error('Cannot create screenshot.')
+  ctx.drawImage(source, x, y, width, height, 0, 0, width, height)
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(Error('Could not encode PNG.'))),
+      'image/png',
+    ),
+  )
+}
+
 type OverlayProps = {
   space: HTMLElement
   id: string
@@ -289,7 +345,9 @@ export function Overlay({
 }: OverlayProps) {
   const [pinned, pin] = useState(false)
   const [info, setInfo] = useState<ElementInfo>()
-  const [line, setLine] = useState<{ start: Point; end: Point }>()
+  const [line, setLine] = useState<Box>()
+  const [selection, setSelection] = useState<Box>()
+  const rect = selection && bounds(selection, width, height)
   const [busy, setBusy] = useState(false)
   const [w, h] = config.size
   const safe = config.safeAreas?.[area]
@@ -328,9 +386,48 @@ export function Overlay({
       active.current = false
     }
   }, [active])
+  async function copySelection(box: Box) {
+    setSelection(undefined)
+    const region = bounds(box, ...dimensions(config).pixels)
+    if (!region.width || !region.height) return
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+      report({
+        error:
+          'Image copying requires a supported browser on localhost or HTTPS.',
+      })
+      return
+    }
+    setBusy(true)
+    report({ status: 'Copying selection…' })
+    try {
+      // Start the clipboard write during the pointer gesture, before rendering finishes.
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': regionPNG(id, config, region) }),
+      ])
+      if (active.current)
+        report({
+          status: `Copied ${region.width} × ${region.height} px to clipboard.`,
+        })
+    } catch (error) {
+      if (active.current)
+        report({
+          error:
+            error instanceof DOMException && error.name === 'NotAllowedError'
+              ? 'Allow clipboard access and try again.'
+              : `Could not copy selection: ${error}`,
+        })
+    } finally {
+      setBusy(false)
+    }
+  }
   async function down(e: PointerEvent) {
     if (e.button !== 0) return
-    if (tool === 'inspect') {
+    if (tool === 'snapshot' && e.isPrimary && !busy) {
+      e.currentTarget.setPointerCapture(e.pointerId)
+      const start = point(e)
+      setSelection({ start, end: start })
+      report({})
+    } else if (tool === 'inspect') {
       inspect(e)
       pin(!pinned)
     } else if (tool === 'measure') {
@@ -362,15 +459,23 @@ export function Overlay({
         pointerEvents: tool === 'select' ? 'none' : 'auto',
         cursor: busy ? 'wait' : 'crosshair',
         touchAction: 'none',
+        userSelect: 'none',
       }}
       onPointerDown={down}
       onPointerMove={(e) => {
+        if (selection && e.currentTarget.hasPointerCapture(e.pointerId))
+          setSelection({ start: selection.start, end: point(e) })
         if (tool === 'inspect' && !pinned) inspect(e)
         if (line && e.currentTarget.hasPointerCapture(e.pointerId))
           measure(line.start, point(e))
       }}
       onPointerUp={(e) => {
+        if (selection && e.currentTarget.hasPointerCapture(e.pointerId))
+          void copySelection({ start: selection.start, end: point(e) })
         if (line) measure(line.start, point(e))
+      }}
+      onLostPointerCapture={(e) => {
+        if (e.isPrimary) setSelection(undefined)
       }}
     >
       <svg
@@ -399,6 +504,17 @@ export function Overlay({
               strokeDasharray="5 4"
             />
           </>
+        )}
+        {rect && (
+          <g fill="none">
+            <rect {...rect} stroke="#0009" strokeWidth="3" />
+            <rect
+              {...rect}
+              stroke="white"
+              strokeDasharray="6 3"
+              fill="#00ceb71a"
+            />
+          </g>
         )}
         {info && (
           <rect

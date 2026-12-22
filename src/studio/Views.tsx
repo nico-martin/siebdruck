@@ -366,6 +366,7 @@ export const shortcuts = [
   ['I', 'Inspect element'],
   ['M', 'Measure'],
   ['C', 'Pick color'],
+  ['S', 'Snapshot area to clipboard'],
   ['O', 'Overview'],
   ['P', 'Presentation'],
   ['E', 'Export current settings'],

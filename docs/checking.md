@@ -26,6 +26,8 @@ Variants inherit these settings and can replace them. The preview background and
 
 ## Snapshot history
 
+For a quick screenshot, press **S** and drag a rectangle on the artboard. Release to copy the selection as a PNG at 1× output resolution. Press **Esc** during the drag to cancel. This excludes studio overlays and leaves snapshot history unchanged.
+
 Click **Take snapshot** before editing. Each capture adds a dated thumbnail to that artboard's history, newest first. Select a thumbnail to compare it with the artwork as it looks when you open the comparison. Switch saved versions in the dropdown or delete individual snapshots with the trash icon.
 
 Snapshots stay in this browser's IndexedDB for the project's studio address, including its port. Clearing site data removes them. They contain images only; use version control to restore source files.

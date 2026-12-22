@@ -662,6 +662,7 @@ function Studio() {
       i: 'inspect',
       v: 'select',
       m: 'measure',
+      s: 'snapshot',
       c: 'color',
     }
     if (shortcuts[key]) activate(shortcuts[key])
