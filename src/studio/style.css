@@ -1,0 +1,394 @@
+:host {
+  all: initial !important;
+  display: block !important;
+}
+* {
+  box-sizing: border-box;
+}
+.studio {
+  --bg: #fff;
+  --text: #15171c;
+  --sub: #5b6068;
+  --line: #e4e5eb;
+  --soft: #f3f4f7;
+  --dots: #d7d9e1;
+  --canvas: #f7f8f9;
+  --active: #dff3ef;
+  --accent: #00796b;
+  --offset: #99dfd3;
+  font:
+    450 13px/1.45 StudioSans,
+    sans-serif;
+  color: var(--text);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: 56px 1fr / clamp(206px, 17vw, 278px) 1fr clamp(
+      260px,
+      20vw,
+      320px
+    );
+  background: var(--bg);
+  color-scheme: light;
+}
+.dark {
+  --bg: #1d1e23;
+  --text: #f1f1f4;
+  --sub: #acadb9;
+  --line: #33343c;
+  --soft: #292a31;
+  --dots: #303137;
+  --canvas: #15161a;
+  --active: #193d3a;
+  --accent: #8ee2d3;
+  --offset: #00796b;
+  color-scheme: dark;
+}
+header,
+button,
+a,
+.live,
+h2,
+p,
+label,
+.formats,
+.zoom,
+.row,
+code {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header {
+  grid-column: 1/-1;
+  border-bottom: 1px solid var(--line);
+  padding: 0 18px 0 22px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.logo {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.4;
+  color: var(--accent);
+}
+.brand {
+  font:
+    900 20px/1 StudioDisplay,
+    sans-serif;
+  letter-spacing: -0.9px;
+}
+.brand mark {
+  background: transparent;
+  color: var(--accent);
+}
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+header span {
+  font-size: 19px;
+  margin: 0 5px;
+  font-weight: 300;
+  color: var(--dots);
+}
+.name {
+  font:
+    500 12px StudioMono,
+    monospace;
+  letter-spacing: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sub);
+}
+.live {
+  font-size: 12px;
+  color: var(--sub);
+  letter-spacing: 0;
+  font-weight: 500;
+  margin-left: auto;
+}
+em {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #21b37d;
+  box-shadow: 0 0 0 3px #21b37d18;
+}
+i {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+  margin: 0 6px;
+}
+svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+  flex: none;
+}
+button,
+a {
+  background: none;
+  border: 0;
+  justify-content: center;
+  color: inherit;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 7px;
+  font: inherit;
+  font-weight: 500;
+}
+button:hover,
+a:hover {
+  background: var(--soft);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+nav,
+aside {
+  overflow: auto;
+  background: var(--bg);
+  min-height: 0;
+}
+nav {
+  border-right: 1px solid var(--line);
+  padding: 0 12px;
+}
+h2,
+.row,
+p {
+  justify-content: space-between;
+}
+h2 {
+  font:
+    850 15px/1.25 StudioDisplay,
+    sans-serif;
+  margin: 22px 10px 15px;
+}
+small {
+  background: var(--soft);
+  padding: 2px 6px;
+  font: 11px StudioMono;
+  border-radius: 5px;
+  color: var(--sub);
+}
+nav button {
+  border-radius: 12px;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 11px;
+  gap: 11px;
+  margin-bottom: 3px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+nav svg {
+  color: var(--sub);
+}
+[aria-current='true'] {
+  background: var(--active);
+  color: var(--accent);
+  font-weight: 600;
+}
+[aria-current='true'] svg {
+  color: inherit;
+}
+nav svg + svg {
+  margin-left: auto;
+  width: 15px;
+}
+main {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr 60px;
+  background:
+    radial-gradient(var(--dots) 0.82px, transparent 1px) center / 16px 16px,
+    var(--canvas);
+}
+.zoom {
+  align-self: start;
+  justify-self: center;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: 0 2px 5px #1517290d;
+  border-radius: 10px;
+  padding: 4px;
+}
+.zoom button {
+  font-size: 12px;
+  gap: 6px;
+  height: 30px;
+}
+.zoom .number {
+  font: 500 12px StudioMono;
+  min-width: 58px;
+}
+.zoom svg {
+  width: 15px;
+}
+aside {
+  border-left: 1px solid var(--line);
+}
+section,
+fieldset {
+  padding: 22px;
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+section {
+  border-bottom: 1px solid var(--line);
+}
+strong {
+  font:
+    850 16px/1.25 StudioDisplay,
+    sans-serif;
+  letter-spacing: -0.25px;
+}
+a {
+  color: var(--sub);
+  margin: -6px;
+}
+code,
+b,
+pre {
+  font:
+    12px StudioMono,
+    monospace;
+}
+code {
+  margin: 7px 0 24px;
+  color: var(--sub);
+  gap: 6px;
+}
+code svg {
+  width: 14px;
+}
+p {
+  margin: 14px 0 0;
+  color: var(--sub);
+  font-size: 12px;
+}
+b {
+  color: var(--text);
+}
+label {
+  font-size: 12px;
+  margin: 19px 0 9px;
+}
+.formats {
+  gap: 2px;
+  background: var(--soft);
+  padding: 3px;
+  border-radius: 8px;
+}
+.formats button {
+  flex: 1;
+  font-size: 12px;
+  color: var(--sub);
+  padding: 6px;
+}
+.formats button[aria-pressed='true'] {
+  background: var(--bg);
+  box-shadow: 0 1px 3px #1112;
+  color: var(--text);
+  border-radius: 6px;
+}
+input {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-width: 0;
+}
+input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+}
+fieldset p {
+  margin-top: 23px;
+}
+.export {
+  width: 100%;
+  margin: 15px 0 10px;
+  padding: 10px;
+  color: var(--bg);
+  background: var(--text);
+  border-radius: 24px;
+  box-shadow: 2px 3px 0 var(--offset);
+  font:
+    800 14px/1.4 StudioDisplay,
+    sans-serif;
+}
+.export:hover {
+  background: var(--text);
+  box-shadow: 3px 4px 0 var(--offset);
+  transform: translate(-1px, -1px);
+}
+.export:active {
+  box-shadow: none;
+  transform: translate(2px, 3px);
+}
+output {
+  font-size: 12px;
+  color: var(--sub);
+}
+pre {
+  place-self: center;
+  max-width: 90%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mobile {
+  display: none;
+}
+@media (max-width: 850px) {
+  .studio {
+    grid-template-columns: 1fr;
+  }
+  nav,
+  aside {
+    display: none;
+    position: fixed;
+    top: 56px;
+    bottom: 0;
+    width: min(285px, 100%);
+    z-index: 5;
+  }
+  aside {
+    right: 0;
+  }
+  .mobile {
+    display: flex;
+  }
+  .left nav,
+  .right aside {
+    display: block;
+  }
+  header {
+    padding: 0 8px;
+    gap: 5px;
+  }
+  .name,
+  header span {
+    display: none;
+  }
+}
+input[type='number'] {
+  width: 75px;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+  background: var(--soft);
+  color: inherit;
+  font: 12px StudioMono;
+}

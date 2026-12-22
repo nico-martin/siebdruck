@@ -1,0 +1,50 @@
+{
+  "name": "siebdruck",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "description": "A local React artboard preview and export studio for graphics as code.",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "files": [
+    "dist",
+    "docs"
+  ],
+  "bin": {
+    "siebdruck": "./dist/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "release": "node scripts/release.mjs",
+    "test": "pnpm build && node --test",
+    "build": "tsc && cp src/studio/style.css dist/studio/ && chmod +x dist/cli/index.js",
+    "prepack": "pnpm build"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5",
+    "@fontsource-variable/jetbrains-mono": "^5",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@zumer/snapdom": "^3.11.0",
+    "lucide-react": "^0.577.0",
+    "vite": "^7.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5.9"
+  }
+}
