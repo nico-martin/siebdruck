@@ -29,7 +29,3 @@ pnpm dev
 Build the core before installing the separate project so pnpm can link the compiled CLI. Rebuild after core changes and restart the dev server after CLI or plugin changes. Project artwork updates live. Run `pnpm test` in the core to rebuild and check sizing and file metadata.
 
 For a local scaffold use `node dist/cli/index.js init ../my-poster`. A source checkout links the local core; the published CLI installs its npm version.
-
-## Release from a source checkout
-
-Use `npm run release -- --dry-run` to test, bump the patch version, pack the public files, simulate publication and restore the original version. With npm authentication and publish access, `npm run release` publishes that tarball to the public npm registry. The new version remains in `package.json` on success. The script creates no Git commit or tag.
