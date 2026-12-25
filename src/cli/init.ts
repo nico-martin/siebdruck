@@ -111,10 +111,45 @@ export async function init(args: string[]) {
   const docs = 'node_modules/siebdruck/docs/index.md'
   const agents = at('AGENTS.md')
   const instructions = existsSync(agents) ? await readFile(agents, 'utf8') : ''
+  const brand =
+    ['BRAND.md', 'BRANDING.md'].find((file) => existsSync(at(file))) ??
+    'BRAND.md'
+  if (!existsSync(at(brand)))
+    await writeFile(
+      at(brand),
+      `# Brand guide
+
+## Audience and voice
+
+Who are the graphics for? Record the preferred spelling, tone and example copy.
+
+## Identity
+
+Link to approved logos, fonts and artwork. Describe clear space, minimum sizes,
+color roles, typography and light or dark backgrounds. Link to shared styles
+for exact values so changes only need to be made once.
+
+## Layout and formats
+
+List recurring formats, crops, accessibility requirements and reference artboards.
+`,
+      { flag: 'wx' },
+    )
+  const additions = []
   if (!instructions.includes(docs))
+    additions.push(`Before creating or changing an artboard, read \`${docs}\`.`)
+  if (!instructions.includes(brand))
+    additions.push(
+      `Follow [${brand}](${brand}) for branding and design decisions.`,
+    )
+  if (!instructions)
+    additions.push(
+      `Describe the project's purpose and delivery requirements here. Keep editable graphics in \`artboards/\`, reusable code in \`shared/\` and source assets in \`assets/\`. Preview changes and check the rendered output. Regenerate files in \`out/\` from source.`,
+    )
+  if (additions.length)
     await appendFile(
       agents,
-      `${instructions ? '\n\n' : ''}## Siebdruck\n\nBefore creating or changing an artboard, read \`${docs}\`.\n`,
+      `${instructions ? '\n\n' : ''}${instructions.includes(docs) ? '' : '## Siebdruck\n\n'}${additions.join('\n\n')}\n`,
     )
   if (!values['no-install'])
     execFileSync(pm, ['install'], { cwd: root, stdio: 'inherit' })

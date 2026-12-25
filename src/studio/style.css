@@ -1,3 +1,6 @@
+@import './brand/tokens.css';
+@import './brand/loader.css';
+
 :host {
   all: initial !important;
   display: block !important;
@@ -6,19 +9,19 @@
   box-sizing: border-box;
 }
 .studio {
-  --bg: #fff;
-  --text: #15171c;
-  --sub: #5b6068;
-  --line: #e4e5eb;
-  --soft: #f3f4f7;
-  --dots: #d7d9e1;
-  --canvas: #f7f8f9;
-  --active: #dff3ef;
-  --accent: #00796b;
-  --offset: #99dfd3;
-  font:
-    450 13px/1.45 StudioSans,
-    sans-serif;
+  --bg: var(--sd-panel);
+  --text: var(--sd-text);
+  --sub: var(--sd-text-soft);
+  --line: var(--sd-line);
+  --soft: var(--sd-control);
+  --dots: var(--sd-canvas-dot);
+  --canvas: var(--sd-canvas);
+  --active: var(--sd-selected);
+  --accent: var(--sd-selected-text);
+  --sd-font-body: StudioSans, sans-serif;
+  --sd-font-heading: StudioDisplay, sans-serif;
+  --sd-font-mono: StudioMono, monospace;
+  font: 450 13px/1.45 var(--sd-font-body);
   color: var(--text);
   /* Let the grid settings and mobile panels sit above the light-DOM preview. */
   position: absolute;
@@ -32,18 +35,16 @@
   background: var(--bg);
   color-scheme: light;
 }
-.dark {
-  --bg: #1d1e23;
-  --text: #f1f1f4;
-  --sub: #acadb9;
-  --line: #33343c;
-  --soft: #292a31;
-  --dots: #303137;
-  --canvas: #15161a;
-  --active: #193d3a;
-  --accent: #8ee2d3;
-  --offset: #00796b;
+.studio[data-theme='dark'] {
   color-scheme: dark;
+}
+.studio.opening {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: var(--canvas);
 }
 header,
 button,
@@ -68,28 +69,14 @@ header {
   font-weight: 700;
   letter-spacing: -0.5px;
 }
-.logo {
-  width: 24px;
-  height: 24px;
-  stroke-width: 2.4;
-  color: var(--accent);
-}
 .brand {
-  font:
-    900 20px/1 StudioDisplay,
-    sans-serif;
-  letter-spacing: -0.9px;
+  flex: none;
 }
-.brand mark {
-  background: transparent;
-  color: var(--accent);
-}
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--accent);
+:focus-visible {
+  outline: 2px solid var(--sd-focus);
   outline-offset: 1px;
 }
-header span {
+.separator {
   font-size: 19px;
   margin: 0 5px;
   font-weight: 300;
@@ -125,7 +112,7 @@ i {
   background: var(--line);
   margin: 0 6px;
 }
-svg {
+svg.lucide {
   width: 17px;
   height: 17px;
   stroke-width: 1.8;
@@ -167,9 +154,7 @@ p {
   justify-content: space-between;
 }
 h2 {
-  font:
-    850 15px/1.25 StudioDisplay,
-    sans-serif;
+  font: 800 15px/1.25 var(--sd-font-heading);
   margin: 22px 10px 15px;
 }
 small {
@@ -209,9 +194,25 @@ main {
   min-height: 0;
   display: grid;
   grid-template-rows: 1fr 60px;
-  background:
-    radial-gradient(var(--dots) 0.82px, transparent 1px) center / 16px 16px,
-    var(--canvas);
+  background: var(--canvas);
+  position: relative;
+}
+main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--dots);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect x='7' y='7' width='2' height='2' rx='.5'/%3E%3C/svg%3E")
+    center repeat;
+}
+.presenting main::before {
+  display: none;
+}
+.zoom,
+.variant-bar,
+main pre {
+  position: relative;
 }
 .board-group button small,
 .board-group button svg:last-child {
@@ -426,6 +427,25 @@ footer code {
   margin: 0;
   font-size: 11px;
 }
+.credit {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.credit a {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  font: 900 13px var(--sd-font-heading);
+  color: var(--text);
+  letter-spacing: -0.04em;
+}
+.credit a span {
+  color: #00796b;
+}
+[data-theme='dark'] .credit a span {
+  color: #8ee2d3;
+}
 footer a {
   gap: 6px;
   text-decoration: none;
@@ -585,7 +605,7 @@ nav h2:not(:first-child) {
   overflow: hidden;
 }
 .swatches button[aria-pressed='true'] {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--sd-focus);
   outline-offset: 1px;
 }
 .swatches input::-webkit-color-swatch-wrapper {
@@ -785,9 +805,7 @@ section {
   border-bottom: 1px solid var(--line);
 }
 strong {
-  font:
-    850 16px/1.25 StudioDisplay,
-    sans-serif;
+  font: 800 16px/1.25 var(--sd-font-heading);
   letter-spacing: -0.25px;
 }
 a {
@@ -836,12 +854,13 @@ label {
 .formats button[aria-pressed='true'] {
   background: var(--bg);
   box-shadow: 0 1px 3px #1112;
-  color: var(--text);
+  color: var(--accent);
+  font-weight: 700;
   border-radius: 6px;
 }
 input {
   margin: 0;
-  accent-color: var(--accent);
+  accent-color: var(--sd-focus);
   cursor: pointer;
   min-width: 0;
 }
@@ -856,18 +875,25 @@ fieldset p {
   width: 100%;
   margin: 15px 0 10px;
   padding: 10px;
-  color: var(--bg);
-  background: var(--text);
+  color: var(--sd-primary-text);
+  background: var(--sd-primary);
   border-radius: 24px;
-  box-shadow: 2px 3px 0 var(--offset);
-  font:
-    800 14px/1.4 StudioDisplay,
-    sans-serif;
+  box-shadow: var(--sd-primary-shadow);
+  font: 800 14px/1.4 var(--sd-font-heading);
+}
+.sd-on-primary {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
 }
 .export:hover {
-  background: var(--text);
-  box-shadow: 3px 4px 0 var(--offset);
+  background: var(--sd-primary);
   transform: translate(-1px, -1px);
+}
+.export:disabled {
+  opacity: 1;
+  transform: none;
 }
 .export:active {
   box-shadow: none;
@@ -916,7 +942,7 @@ pre {
     gap: 5px;
   }
   .name,
-  header span {
+  .separator {
     display: none;
   }
 }
@@ -929,14 +955,15 @@ pre {
   header [title='Overview (O)'] {
     margin-left: auto;
   }
-  .brand {
-    font-size: 17px;
+  .brand > span {
+    font-size: 16px !important;
   }
   header button {
     padding: 5px;
   }
-  .logo {
-    width: 18px;
+  .brand svg {
+    width: 21px;
+    height: 21px;
   }
 }
 input[type='number'] {

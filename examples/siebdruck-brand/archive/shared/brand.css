@@ -1,0 +1,70 @@
+@import '@fontsource-variable/nunito/index.css';
+
+.sd-identity {
+  --ink: #15171c;
+  --accent: #00796b;
+  --paper: #fff;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    900 14cqw/1 'Nunito Variable',
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+
+.sd-identity.dark {
+  --ink: #f1f1f4;
+  --accent: #8ee2d3;
+  --paper: #1d1e23;
+}
+
+.sd-identity .lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.sd-identity .lockup svg,
+.sd-identity .lockup span {
+  color: var(--accent);
+}
+
+.sd-identity.preview {
+  font-size: 11cqw;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ink) 12%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 2cqw 2cqw;
+  background-position: center;
+}
+
+.sd-studies {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.sd-studies .sd-identity {
+  font-size: 48px;
+  grid-template-rows: 90px 210px 130px 230px;
+}
+.sd-studies > div + div {
+  border-left: 1px solid #80808033;
+}
+.sd-studies .label {
+  font:
+    600 15px 'Nunito Variable',
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sd-studies .dark {
+  place-self: stretch;
+  grid-template-rows: 130px 70px;
+}
+.sd-studies .sizes {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}

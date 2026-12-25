@@ -1,0 +1,37 @@
+/* Pull the ink, then lift the screen off its print. 2.4 s per loop.
+   Without animation, every part rests where it is in the ScreenMark. */
+.sd-loader-sheet { animation: sd-sheet 2.4s infinite; }
+.sd-loader-screen { animation: sd-screen 2.4s infinite; }
+.sd-loader-ink { animation: sd-ink 2.4s infinite; }
+.sd-loader-squeegee { transform-origin: 12px 0; animation: sd-squeegee 2.4s infinite; }
+
+/* Ink follows the squeegee down, and later runs out the same way. */
+@keyframes sd-ink {
+  0%, 10% { transform: translateY(-19.5px); animation-timing-function: cubic-bezier(.45, 0, .4, 1); }
+  42%, 88% { transform: none; animation-timing-function: ease-in; }
+  99% { transform: translateY(24px); }
+  99.1%, 100% { transform: translateY(-19.5px); }
+}
+@keyframes sd-squeegee {
+  0%, 3% { opacity: 0; transform: scaleX(.2); animation-timing-function: ease-out; }
+  10% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.45, 0, .4, 1); }
+  42% { opacity: 1; transform: translateY(17.75px); animation-timing-function: ease-in; }
+  46% { opacity: 0; transform: translateY(17.75px) scaleX(.2); }
+  100% { opacity: 0; transform: scaleX(.2); }
+}
+/* Screen and print start in one place and part in opposite directions. */
+@keyframes sd-screen {
+  0%, 45% { transform: translate(1.5px, 1.5px); animation-timing-function: cubic-bezier(.3, 1.5, .5, 1); }
+  62%, 88% { transform: none; animation-timing-function: ease-in-out; }
+  99%, 100% { transform: translate(1.5px, 1.5px); }
+}
+@keyframes sd-sheet {
+  0%, 44.9% { opacity: 0; transform: translate(-1.5px, -1.5px); }
+  45% { opacity: 1; transform: translate(-1.5px, -1.5px); animation-timing-function: cubic-bezier(.3, 1.5, .5, 1); }
+  62%, 86% { opacity: 1; transform: none; animation-timing-function: ease-in; }
+  93%, 100% { opacity: 0; transform: translate(1px, 1px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-loader * { animation: none; }
+}

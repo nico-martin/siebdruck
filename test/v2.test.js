@@ -18,17 +18,34 @@ test('init preserves existing instructions, scripts and designs across reruns', 
   )
   await writeFile(file('AGENTS.md'), 'Existing instructions')
   await init([root, '--no-install'])
+  assert.match(await readFile(file('BRAND.md'), 'utf8'), /# Brand guide/)
+  await writeFile(file('BRAND.md'), 'Custom palette')
   await writeFile(file('artboards/poster.tsx'), 'my board')
   await init([root, '--no-install'])
   const pkg = JSON.parse(await readFile(file('package.json'), 'utf8'))
   assert.deepEqual(pkg.scripts, { dev: 'vite', siebdruck: 'siebdruck dev' })
   const instructions = await readFile(file('AGENTS.md'), 'utf8')
   assert.match(instructions, /^Existing instructions/)
+  assert.equal(instructions.split('[BRAND.md](BRAND.md)').length, 2)
+  assert.equal(await readFile(file('BRAND.md'), 'utf8'), 'Custom palette')
   assert.equal(
     instructions.split('node_modules/siebdruck/docs/index.md').length,
     2,
   )
   assert.equal(await readFile(file('artboards/poster.tsx'), 'utf8'), 'my board')
+})
+test('init links an existing BRANDING.md without creating a second guide', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'sd-brand-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, 'BRANDING.md'), 'Our typography')
+  await init([root, '--no-install'])
+  const instructions = await readFile(join(root, 'AGENTS.md'), 'utf8')
+  assert.match(instructions, /\[BRANDING\.md\]\(BRANDING\.md\)/)
+  assert.equal(
+    await readFile(join(root, 'BRANDING.md'), 'utf8'),
+    'Our typography',
+  )
+  await assert.rejects(readFile(join(root, 'BRAND.md')), { code: 'ENOENT' })
 })
 test('variant overrides selected props and size without changing the base', () => {
   const base = {

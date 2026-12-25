@@ -28,9 +28,10 @@
     }
   },
   "scripts": {
+    "example": "pnpm build && pnpm --dir examples/siebdruck-brand dev",
     "release": "node scripts/release.mjs",
     "test": "pnpm build && node --test",
-    "build": "tsc && cp src/studio/style.css dist/studio/ && chmod +x dist/cli/index.js",
+    "build": "tsc && cp src/studio/style.css dist/studio/ && cp src/studio/brand/*.css examples/siebdruck-brand/assets/favicon.svg examples/siebdruck-brand/assets/favicon-32.png examples/siebdruck-brand/assets/apple-touch-icon.png dist/studio/brand/ && chmod +x dist/cli/index.js",
     "prepack": "pnpm build"
   },
   "peerDependencies": {
@@ -38,9 +39,9 @@
     "react-dom": "^19"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5",
     "@fontsource-variable/jetbrains-mono": "^5",
     "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource-variable/nunito-sans": "^5.3.1",
     "@zumer/snapdom": "^3.11.0",
     "chrome-launcher": "^1.2.3",
     "lucide-react": "^0.577.0",

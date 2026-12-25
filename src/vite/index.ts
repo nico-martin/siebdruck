@@ -14,7 +14,10 @@ export function studio(
   headless = false,
 ): Plugin {
   const dir = resolve(root, 'artboards')
-  const title = name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  const title = name
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
   const entry = normalizePath(resolve(core, 'dist/studio/index.js'))
   const registry = 'virtual:siebdruck'
   async function boards() {
@@ -56,7 +59,7 @@ export function studio(
           ) {
             const html = await server.transformIndexHtml(
               '/',
-              `<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Siebdruck</title></head><body style="margin:0"><script type="module" src="/@fs/${entry}"></script></body></html>`,
+              `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Siebdruck</title></head><body style="margin:0"><script type="module" src="/@fs/${entry}"></script></body></html>`,
             )
             res.setHeader('Content-Type', 'text/html')
             return res.end(html)

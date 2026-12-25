@@ -1,0 +1,68 @@
+@import '@fontsource-variable/nunito-sans/index.css';
+@import '@fontsource-variable/nunito/index.css';
+
+.sd-repo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  color: var(--sd-logo-text);
+  --credit-accent: #00796b;
+  font: 500 52px/1.34 'Nunito Sans Variable', sans-serif;
+}
+
+.sd-repo[data-color='violet'] {
+  background: var(--sd-violet);
+  color: white;
+  --sd-logo-screen: var(--sd-yellow);
+  --sd-logo-ink: var(--sd-violet);
+  --sd-text: white;
+  --credit-accent: #8ee2d3;
+}
+
+.sd-repo[data-color='violet'] .wordmark,
+.sd-repo[data-color='dark'] .wordmark {
+  color: var(--sd-yellow);
+}
+
+.sd-repo[data-color='violet'] svg rect:first-child {
+  fill: white;
+}
+
+.sd-repo[data-color='dark'] {
+  --credit-accent: #8ee2d3;
+}
+
+.sd-repo > * {
+  position: absolute;
+  left: 100px;
+}
+
+.sd-repo .wordmark {
+  top: 284px;
+  font: 800 152px/1 var(--sd-font-mono);
+  letter-spacing: -0.06em;
+}
+
+.sd-repo .slogan {
+  top: 496px;
+}
+
+.sd-repo .credit {
+  top: 690px;
+  font-size: 38px;
+}
+
+.sd-repo strong {
+  color: var(--sd-text);
+  font: 1000 46px/1 'Nunito Variable', sans-serif;
+  letter-spacing: -0.045em;
+}
+
+.sd-repo strong span {
+  color: var(--credit-accent);
+}
+
+.sd-repo svg {
+  left: 1056px;
+  top: 62px;
+}

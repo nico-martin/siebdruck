@@ -1,5 +1,7 @@
 # Design checks
 
+Start with the project's brand guide and its reference artwork. Use the approved assets and shared styles. Keep experiments separate from approved guidance until the project owner chooses a direction.
+
 Start with the reading order: make the main message legible at thumbnail size, then establish a consistent alignment and spacing rhythm. Check long lines, diacritics and line breaks with the actual font. Review contrast at the intended viewing size.
 
 For print, keep important content inside a safe margin and verify image resolution at the final physical size. Check the printer's trim and colour requirements. Output uses RGB; there is no CMYK conversion.

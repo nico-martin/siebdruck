@@ -512,7 +512,7 @@ export function Overlay({
               {...rect}
               stroke="white"
               strokeDasharray="6 3"
-              fill="#00ceb71a"
+              fill="#7c82e82b"
             />
           </g>
         )}
@@ -522,14 +522,14 @@ export function Overlay({
             y={(info.y / h) * height}
             width={(info.width / w) * width}
             height={(info.height / h) * height}
-            fill="#31cdbe33"
-            stroke={pinned ? '#ff579b' : '#00ceb7'}
+            fill="#7c82e833"
+            stroke={pinned ? '#f5c842' : '#7c82e8'}
             strokeWidth="2"
           />
         )}
         {line && (
           <g
-            stroke="#00e9c7"
+            stroke="#f5c842"
             strokeWidth="2"
             fill="black"
             style={{ filter: 'drop-shadow(0 1px 1px black)' }}

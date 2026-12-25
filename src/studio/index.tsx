@@ -1,4 +1,10 @@
-import { useState, useLayoutEffect, useRef, type ComponentType } from 'react'
+import {
+  useState,
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  type ComponentType,
+} from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import {
@@ -11,7 +17,6 @@ import {
   ArrowUpRight,
   PanelLeft,
   PanelRight,
-  Layers,
   FileCode2,
   Printer,
   Github,
@@ -52,11 +57,25 @@ import { pageSize, printBoard } from '../export/print.js'
 import { Grid } from './Grid.js'
 import type { RenderJob } from '../cli/render.js'
 import css from './style.css?inline'
-import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'
+import { Logo, PrintLoader, ScreenMark } from './brand/Logo.js'
+import favicon from './brand/favicon.svg'
+import icon32 from './brand/favicon-32.png'
+import touchIcon from './brand/apple-touch-icon.png'
+import sans from '@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2'
 import nunito from '@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2'
 import mono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2'
 
 if (document.title === 'Siebdruck') document.title = `${name} · Siebdruck`
+for (const attrs of [
+  { rel: 'icon', href: icon32, type: 'image/png', sizes: '32x32' },
+  { rel: 'icon', href: favicon, type: 'image/svg+xml' },
+  { rel: 'apple-touch-icon', href: touchIcon },
+]) {
+  const link = document.createElement('link')
+  for (const [key, value] of Object.entries(attrs))
+    link.setAttribute(key, value)
+  document.head.append(link)
+}
 
 export type Board = {
   id: string
@@ -66,6 +85,47 @@ export type Board = {
   error?: string
 }
 const bare = location.pathname.startsWith('/artboard/')
+const headless = new URLSearchParams(location.search).has('headless')
+function darkTheme() {
+  return (
+    (localStorage.theme ??
+      (matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light')) === 'dark'
+  )
+}
+function openStudio() {
+  for (const [family, url, weight] of [
+    ['StudioSans', sans, '200 1000'],
+    ['StudioDisplay', nunito, '200 1000'],
+    ['StudioMono', mono, '100 800'],
+  ]) {
+    document.fonts.add(new FontFace(family, `url("${url}")`, { weight }))
+  }
+  const shadow = document.body
+    .appendChild(document.createElement('siebdruck-studio'))
+    .attachShadow({ mode: 'open' })
+  shadow.appendChild(document.createElement('style')).textContent = css
+  const root = createRoot(shadow.appendChild(document.createElement('div')))
+  const timer = window.setTimeout(
+    () =>
+      root.render(
+        <div
+          className="studio opening"
+          data-theme={darkTheme() ? 'dark' : 'light'}
+        >
+          <PrintLoader size={96} />
+          <span role="status">Opening {name}…</span>
+        </div>,
+      ),
+    400,
+  )
+  return () => {
+    clearTimeout(timer)
+    root.render(<Studio />)
+  }
+}
+const showStudio = !bare && !headless ? openStudio() : undefined
 const wanted = decodeURIComponent(
   bare ? location.pathname.slice(10) : location.hash.slice(1),
 )
@@ -388,6 +448,21 @@ function Inspector({
   const [transparent, setTransparent] = useState(false)
   const [status, setStatus] = useState('')
   const busy = status === 'Exporting…'
+  const [feedback, setFeedback] = useState<'idle' | 'loading' | 'done'>('idle')
+  useEffect(() => {
+    if (busy) {
+      setFeedback('idle')
+      const timer = setTimeout(() => setFeedback('loading'), 400)
+      return () => clearTimeout(timer)
+    }
+    if (status.startsWith('Saved ')) {
+      setFeedback('done')
+      const timer = setTimeout(() => setFeedback('idle'), 1500)
+      return () => clearTimeout(timer)
+    }
+    setFeedback('idle')
+  }, [status, busy])
+  const formatLabel = format === 'webp' ? 'WebP' : format.toUpperCase()
   const file = id + '.' + format
   useKeys((key) => {
     if (
@@ -590,11 +665,20 @@ function Inspector({
               disabled={disabled || busy}
               onClick={save}
             >
-              <Download />
-              {busy
-                ? status
-                : 'Export ' +
-                  (format === 'webp' ? 'WebP' : format.toUpperCase())}
+              <span className="sd-on-primary">
+                {feedback === 'loading' ? (
+                  <PrintLoader size={20} />
+                ) : feedback === 'done' ? (
+                  <ScreenMark size={20} />
+                ) : (
+                  <Download />
+                )}
+              </span>
+              <span role="status">
+                {feedback === 'done'
+                  ? 'Exported'
+                  : `${feedback === 'loading' ? 'Exporting' : 'Export'} ${formatLabel}`}
+              </span>
             </button>
             <output>{!busy && status}</output>
           </>
@@ -613,12 +697,7 @@ function Studio() {
       import.meta.hot?.off('vite:ws:disconnect', disconnect)
     }
   }, [])
-  const [dark, setDark] = useState(
-    (localStorage.theme ??
-      (matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light')) === 'dark',
-  )
+  const [dark, setDark] = useState(darkTheme)
   const [board, select] = useState(lookup(wanted) ?? boards[0])
   const [error, fail] = useState('')
   const [panel, setPanel] = useState('')
@@ -690,12 +769,8 @@ function Studio() {
   })
   return (
     <div
-      className={
-        'studio ' +
-        (dark ? 'dark ' : '') +
-        panel +
-        (present ? ' presenting' : '')
-      }
+      data-theme={dark ? 'dark' : 'light'}
+      className={'studio ' + panel + (present ? ' presenting' : '')}
     >
       {dialog === 'keys' && <Shortcuts close={() => setDialog(null)} />}
       {dialog === 'variants' && (
@@ -730,11 +805,8 @@ function Studio() {
         >
           <PanelLeft />
         </button>
-        <Layers className="logo" />
-        <div className="brand">
-          <mark>Sieb</mark>druck
-        </div>{' '}
-        <span>/</span>
+        <Logo size={20} className="brand" />
+        <span className="separator">/</span>
         <div className="name">{name}</div>
         <div className="live">
           {live ? (
@@ -869,7 +941,12 @@ function Studio() {
           </>
         )}
         <footer>
-          <code>Siebdruck v{version}</code>
+          <div className="credit">
+            <code>v{version}</code> by{' '}
+            <a href="https://nico.dev" target="_blank" rel="noreferrer">
+              <span>nico</span>.dev
+            </a>
+          </div>
           <a
             href="https://github.com/nico-martin/siebdruck"
             target="_blank"
@@ -901,7 +978,7 @@ if (bare) {
         )
     }
   } else show(board?.error ?? 'Unknown artboard')
-} else if (new URLSearchParams(location.search).has('headless')) {
+} else if (headless) {
   import.meta.hot?.on(
     'siebdruck:command',
     async (command: Command & { request: string }) => {
@@ -924,20 +1001,5 @@ if (bare) {
     queue = queue.then(() => handleRender(job))
   })
   import.meta.hot?.send('siebdruck:ready', {})
-  for (const [family, url] of [
-    ['StudioSans', inter],
-    ['StudioDisplay', nunito],
-    ['StudioMono', mono],
-  ]) {
-    document.fonts.add(
-      new FontFace(family, `url("${url}")`, { weight: '100 900' }),
-    )
-  }
-  const shadow = document.body
-    .appendChild(document.createElement('siebdruck-studio'))
-    .attachShadow({ mode: 'open' })
-  shadow.appendChild(document.createElement('style')).textContent = css
-  createRoot(shadow.appendChild(document.createElement('div'))).render(
-    <Studio />,
-  )
+  showStudio!()
 }

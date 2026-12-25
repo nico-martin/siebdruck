@@ -1,0 +1,67 @@
+/* Siebdruck studio colours. Set data-theme="dark" on the studio root for dark mode. */
+:root,
+:host {
+  --sd-yellow: #f5c842;
+  --sd-violet: #3b2a8c;
+  --sd-violet-bright: #6d5fdb;
+  --sd-periwinkle: #7c82e8;
+
+  --sd-canvas: #f6f6fd;
+  --sd-canvas-dot: #c3c6ee;
+  --sd-panel: #ffffff;
+  --sd-line: #e3e4f2;
+  --sd-control: #f1f1fa;
+  --sd-text: #15171c;
+  --sd-text-soft: #5b6068;
+
+  --sd-selected: #eef0ff;
+  --sd-selected-text: #3b2a8c;
+  --sd-focus: #3b2a8c;
+
+  --sd-primary: #3b2a8c;
+  --sd-primary-text: #ffffff;
+  --sd-primary-shadow: 4px 4px 0 #f5c842;
+
+  --sd-logo-screen: #3b2a8c;
+  --sd-logo-ink: #f5c842;
+  --sd-logo-squeegee: #7c82e8;
+  --sd-logo-text: #3b2a8c;
+
+  --sd-font-heading: Nunito, system-ui, sans-serif;
+  --sd-font-body: 'Nunito Sans', system-ui, sans-serif;
+  --sd-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Logo and loader on the primary button */
+.sd-on-primary {
+  --sd-logo-screen: #f5c842;
+  --sd-logo-ink: #7c82e8;
+  --sd-logo-squeegee: #ffffff;
+}
+
+[data-theme='dark'] {
+  --sd-canvas: #13121b;
+  --sd-canvas-dot: #3d3a66;
+  --sd-panel: #1b1a26;
+  --sd-line: #2e2c40;
+  --sd-control: #262536;
+  --sd-text: #f3f3f8;
+  --sd-text-soft: #a6a8bd;
+
+  --sd-selected: #352b6e;
+  --sd-selected-text: #d0d3ff;
+  --sd-focus: #f5c842;
+
+  --sd-primary: #f5c842;
+  --sd-primary-text: #15171c;
+  --sd-primary-shadow: 4px 4px 0 #7c82e8;
+
+  --sd-logo-screen: #6d5fdb;
+  --sd-logo-text: #ffffff;
+}
+
+[data-theme='dark'] .sd-on-primary {
+  --sd-logo-screen: #3b2a8c;
+  --sd-logo-ink: #ffffff;
+  --sd-logo-squeegee: #7c82e8;
+}

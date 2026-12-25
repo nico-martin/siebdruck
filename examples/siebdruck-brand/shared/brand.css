@@ -1,0 +1,25 @@
+@import '@fontsource-variable/jetbrains-mono/index.css';
+@import '../../../src/studio/brand/tokens.css';
+@import '../../../src/studio/brand/loader.css';
+
+.sd-paper {
+  --sd-font-mono: 'JetBrains Mono Variable', monospace;
+  display: grid;
+  place-items: center;
+  background: var(--sd-panel);
+}
+
+.sd-paper[data-theme='yellow'] {
+  --sd-panel: var(--sd-yellow);
+  --sd-logo-ink: white;
+}
+
+.sd-paper .sd-social {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background-image: radial-gradient(var(--sd-canvas-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: center;
+}
